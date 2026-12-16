@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block auth %}
+<div class="auth-wrap">
+  <section class="auth-hero">
+    <div class="brand light mb-5">
+      <span class="brand-mark"><i class="bi bi-bug-fill"></i></span>
+      <span class="brand-name">BugSeverity <b>AI</b></span>
+    </div>
+    <h1>Know which bugs to fix first.</h1>
+    <p class="lead-soft">Submit structured bug reports and get instant machine learning severity predictions.</p>
+    <ul class="hero-points">
+      <li><i class="bi bi-journal-text"></i><span>Structured bug reports with steps, expected and actual results</span></li>
+      <li><i class="bi bi-bar-chart-line"></i><span>Dashboard built from your real submissions</span></li>
+      <li><i class="bi bi-shield-check"></i><span>Private accounts with hashed passwords</span></li>
+    </ul>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-card">
+      {% include "_flash.html" %}
+      {% block auth_form %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

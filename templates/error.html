@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block page_title %}Error{% endblock %}
+{% set err_body %}
+  <div class="empty-state mx-auto" style="max-width:520px">
+    <div class="empty-icon"><i class="bi bi-exclamation-triangle"></i></div>
+    <h3>{{ code }}</h3>
+    <p class="text-muted">{{ message }}</p>
+    <a class="btn btn-primary-grad" href="{{ url_for('auth.index') }}">Back to home</a>
+  </div>
+{% endset %}
+{% block content %}{{ err_body }}{% endblock %}
+{% block auth_content %}{{ err_body }}{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}History · {{ session.analysis_uid }}{% endblock %}
+{% block page_title %}Historical Analysis Report{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a class="btn btn-outline-soft btn-sm" href="{{ url_for('history.history_list') }}"><i class="bi bi-arrow-left me-1"></i>Back to History</a>
+  {% if is_latest %}
+    <span class="badge-latest">This is also your Current Report</span>
+  {% else %}
+    <span class="text-muted small">Viewing archived session (Current Report remains unchanged)</span>
+  {% endif %}
+</div>
+
+{% set export_urls = {
+  'pdf': url_for('history.export_history_session', analysis_uid=session.analysis_uid, fmt='pdf'),
+  'docx': url_for('history.export_history_session', analysis_uid=session.analysis_uid, fmt='docx'),
+  'xlsx': url_for('history.export_history_session', analysis_uid=session.analysis_uid, fmt='xlsx'),
+  'csv': url_for('history.export_history_session', analysis_uid=session.analysis_uid, fmt='csv')
+} %}
+{% set show_new_analysis_btn = False %}
+{% include "_grouped_report.html" %}
+
+{% endblock %}

@@ -1,0 +1,21 @@
+{# Shared delete confirmation. A button with data-delete-url / data-delete-title opens it. #}
+<div class="modal fade" id="deleteReportModal" tabindex="-1" aria-labelledby="deleteReportTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" id="deleteReportForm" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="deleteReportTitle"><i class="bi bi-trash3 text-danger me-2"></i>Delete bug report?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2">You are about to permanently delete:</p>
+        <p class="fw-semibold mb-2 text-break" id="deleteReportName"></p>
+        <p class="text-muted small mb-0">This cannot be undone. The counts of its analysis session are updated, and the session is removed if this was its only report.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-soft" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash3 me-1"></i>Delete report</button>
+      </div>
+    </form>
+  </div>
+</div>

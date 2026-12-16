@@ -1,0 +1,24 @@
+{% extends "_auth_shell.html" %}
+{% block title %}Sign in{% endblock %}
+{% block auth_form %}
+<h2 class="auth-title">Sign in</h2>
+<p class="text-muted mb-4">Use the email and password you registered with.</p>
+<form method="post" novalidate class="needs-validation">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label" for="email">Email address</label>
+    <div class="input-icon"><i class="bi bi-envelope"></i>
+      <input class="form-control" type="email" id="email" name="email" value="{{ email }}" placeholder="you@example.com" required autofocus autocomplete="email">
+    </div>
+  </div>
+  <div class="mb-4">
+    <label class="form-label" for="password">Password</label>
+    <div class="input-icon"><i class="bi bi-lock"></i>
+      <input class="form-control" type="password" id="password" name="password" placeholder="Your password" required autocomplete="current-password">
+      <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+    </div>
+  </div>
+  <button class="btn btn-primary-grad w-100 py-2" type="submit" data-loading-text="Signing in…">Sign in</button>
+</form>
+<p class="text-center text-muted mt-4 mb-0">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+{% endblock %}

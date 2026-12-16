@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}Submit Bug Report{% endblock %}
+{% block page_title %}Submit Bug Report{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-xl-10">
+    <div id="submitAlertHost" class="mb-3" hidden></div>
+
+    <!-- Neon Analysis Panel (hidden until user clicks Analyse Reports) -->
+    <div class="neon-shell is-analysing mb-4" id="analysisPanel" hidden aria-live="polite">
+      <div class="neon-inner">
+        <div id="analysisPendingState">
+          <div class="neon-badge"><span class="neon-dot" aria-hidden="true"></span>ML Severity Pipeline</div>
+          <div class="neon-orb" aria-hidden="true">
+            <i class="bi bi-cpu"></i>
+          </div>
+          <h2 class="neon-title" id="analysisStatusText">Analysing bug reports...</h2>
+          <p class="neon-sub mb-0">Running TF-IDF vectorization and Logistic Regression severity prediction.</p>
+        </div>
+
+        <div id="analysisCompleteState" hidden>
+          <div class="neon-badge done"><i class="bi bi-check-circle-fill me-1"></i>Batch Complete</div>
+          <h2 class="neon-title mt-3">Analysis Completed Successfully!</h2>
+          <p class="neon-sub" id="analysisSummaryText">Your reports have been analysed and saved.</p>
+
+          <div class="neon-metrics-grid my-4">
+            <div class="neon-metric">
+              <span class="small opacity-75">Analysed</span>
+              <strong id="resTotalCount">0</strong>
+            </div>
+            <div class="neon-metric">
+              <span class="small opacity-75">Critical</span>
+              <strong class="text-danger-soft" id="resCriticalCount">0</strong>
+            </div>
+            <div class="neon-metric">
+              <span class="small opacity-75">Major</span>
+              <strong class="text-warning-soft" id="resMajorCount">0</strong>
+            </div>
+            <div class="neon-metric">
+              <span class="small opacity-75">Minor</span>
+              <strong class="text-success-soft" id="resMinorCount">0</strong>
+            </div>
+          </div>
+
+          <div class="small opacity-75 mb-4" id="analysisUidText"></div>
+
+          <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a class="btn btn-primary-grad px-4" href="{{ url_for('predictions.predict_severity') }}"><i class="bi bi-cpu me-2"></i>View Results in Severity Prediction</a>
+            <button type="button" class="btn btn-ghost-light" id="submitAnotherBtn"><i class="bi bi-plus-lg me-1"></i>Start another analysis</button>
+            <a class="btn btn-ghost-light" href="{{ url_for('history.history_list') }}">History</a>
+          </div>
+        </div>
+
+        <div id="analysisErrorState" hidden>
+          <div class="neon-badge err"><i class="bi bi-exclamation-octagon-fill me-1"></i>Analysis Failed</div>
+          <h2 class="neon-title mt-3">Could not complete severity analysis</h2>
+          <p class="neon-sub" id="analysisErrorText">Something went wrong while running the model.</p>
+          <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+            <button type="button" class="btn btn-primary-grad px-4" id="backToFormBtn"><i class="bi bi-arrow-left me-2"></i>Back to submission</button>
+            <a class="btn btn-ghost-light" href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submission Workspace (Manual Entry + File Upload) -->
+    <div id="submissionWorkspace">
+      <div class="panel mb-3">
+        <div class="panel-head flex-wrap gap-2">
+          <div>
+            <h2>Choose submission method</h2>
+            <p class="text-muted small mb-0 mt-1">Enter bug reports manually or upload an Excel / CSV file. Severity is classified automatically by ML.</p>
+          </div>
+          <div class="method-tabs" role="tablist" aria-label="Bug submission method">
+            <button type="button" class="method-tab active" id="tabManualBtn" data-method-tab="manual"><i class="bi bi-pencil-square me-1"></i>Manual Bug Entry</button>
+            <button type="button" class="method-tab" id="tabUploadBtn" data-method-tab="upload"><i class="bi bi-file-earmark-spreadsheet me-1"></i>File Upload (.xlsx / .xls / .csv)</button>
+          </div>
+        </div>
+
+        <!-- TAB A: Manual Bug Entry -->
+        <div class="panel-body" id="manualMethodPane">
+          <form id="manualEntryForm" novalidate>
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label" for="title">Bug title *</label>
+                <input class="form-control" id="title" name="title" minlength="5" maxlength="150" required placeholder="Short summary, e.g. App crashes when saving a file">
+                <div class="invalid-feedback">Enter a bug title (5 to 150 characters).</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="platform">Platform</label>
+                <select class="form-select" id="platform" name="platform">
+                  {% for p in platforms %}<option value="{{ p }}" {% if p == default_platform %}selected{% endif %}>{{ p }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="description">Bug description *</label>
+                <textarea class="form-control" id="description" name="description" rows="3" minlength="10" maxlength="5000" required placeholder="Describe what is happening and the impact…"></textarea>
+                <div class="invalid-feedback">Enter a bug description (10 to 5,000 characters).</div>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <button class="btn btn-link btn-sm px-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#optionalFieldsCollapse" aria-expanded="false">
+                <i class="bi bi-sliders me-1"></i>Additional details (steps to reproduce, expected &amp; actual results)
+              </button>
+              <div class="collapse mt-2" id="optionalFieldsCollapse">
+                <div class="row g-3 p-3 rounded-3 bg-light border">
+                  <div class="col-12">
+                    <label class="form-label" for="steps">Steps to reproduce</label>
+                    <textarea class="form-control" id="steps" name="steps" rows="2" maxlength="5000" placeholder="1. Open the app&#10;2. Click Save"></textarea>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="expected">Expected result</label>
+                    <textarea class="form-control" id="expected" name="expected" rows="2" maxlength="2000" placeholder="What should happen?"></textarea>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="actual">Actual result</label>
+                    <textarea class="form-control" id="actual" name="actual" rows="2" maxlength="2000" placeholder="What happens instead?"></textarea>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="additional">Additional information</label>
+                    <input class="form-control" id="additional" name="additional" maxlength="3000" placeholder="Version, error codes, logs…">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 pt-3 border-top">
+              <button type="button" class="btn btn-outline-soft" id="addToBatchBtn"><i class="bi bi-plus-circle me-2"></i>Add Bug Report to List</button>
+              <div class="d-flex align-items-center gap-2">
+                <span class="small text-muted" id="manualQueueSummary">Ready for single or batch analysis</span>
+                <button type="button" class="btn btn-primary-grad px-4 neon-action-btn" id="analyseManualBtn"><i class="bi bi-cpu me-2"></i>Analyse Reports</button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Staged Batch List -->
+          <div id="manualQueueWrap" class="mt-4" hidden>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h3 class="h6 fw-semibold mb-0">Queued bug reports (<span id="manualQueueCount">0</span>)</h3>
+              <button type="button" class="btn btn-link btn-sm text-danger p-0" id="clearQueueBtn">Clear all</button>
+            </div>
+            <div class="table-responsive border rounded-3">
+              <table class="table table-modern align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th style="width:56px">#</th>
+                    <th style="width:230px">Bug Title</th>
+                    <th>Bug Description</th>
+                    <th style="width:140px">Platform</th>
+                    <th style="width:90px" class="text-end">Remove</th>
+                  </tr>
+                </thead>
+                <tbody id="manualQueueBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: File Upload -->
+        <div class="panel-body" id="uploadMethodPane" hidden>
+          <div class="upload-dropzone" id="uploadDropzone">
+            <input type="file" id="bugFileInput" accept=".xlsx,.xls,.csv" data-max-mb="{{ upload_max_mb }}" hidden>
+            <div class="empty-icon mb-2"><i class="bi bi-cloud-arrow-up"></i></div>
+            <h3 class="h6 fw-semibold mb-1">Upload Excel or CSV bug reports</h3>
+            <p class="text-muted small mb-3">Supports <strong>.xlsx</strong>, <strong>.xls</strong>, and <strong>.csv</strong> up to {{ upload_max_mb }} MB and {{ "{:,}".format(upload_max_rows) }} bug reports per file (first sheet is used). Any column names work: you choose which columns hold the bug title and description in the next step.</p>
+            <button type="button" class="btn btn-outline-soft" id="chooseFileBtn"><i class="bi bi-folder2-open me-2"></i>Choose File</button>
+            <div class="small text-muted mt-2" id="selectedFileLabel">No file selected</div>
+          </div>
+
+          <div id="uploadMappingSection" class="mt-4" hidden>
+            <div class="mb-3">
+              <h3 class="h6 fw-semibold mb-0">Column mapping &amp; preview</h3>
+              <div class="small text-muted" id="uploadRowSummary"></div>
+            </div>
+
+            <div class="mapping-note" id="uploadMappingNote" hidden><i class="bi bi-magic"></i><span></span></div>
+            <div class="small text-muted mb-3">Detected columns: <span id="detectedColumns"></span></div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label" for="titleColSelect">Bug Title column <span class="text-muted fw-normal">(optional)</span></label>
+                <select class="form-select" id="titleColSelect"></select>
+                <div class="form-text">Pick “None” if your file has no separate title.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="descColSelect">Bug Description / report text column *</label>
+                <select class="form-select" id="descColSelect"></select>
+                <div class="form-text">If there is only one text column, choose it here.</div>
+              </div>
+            </div>
+
+            <div class="valid-summary" id="uploadValidSummary" role="status" aria-live="polite"></div>
+
+            <div class="small fw-semibold mb-2">Preview of the selected columns <span class="text-muted fw-normal">(first rows)</span></div>
+            <div class="table-responsive border rounded-3 mb-4">
+              <table class="table table-modern align-middle mb-0">
+                <thead id="uploadPreviewHead"><tr><th style="width:34%">Bug Title</th><th>Bug Description</th></tr></thead>
+                <tbody id="uploadPreviewBody"></tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-primary-grad px-4 neon-action-btn" id="analyseUploadBtn" disabled><i class="bi bi-cpu me-2"></i>Analyse Reports</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block page_title %}Analysis History{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Completed analysis sessions</h2>
+      <p class="text-muted small mb-0 mt-1">All past manual and file-upload severity runs, ordered newest first.</p>
+    </div>
+    <a class="btn btn-primary-grad btn-sm" href="{{ url_for('bug_reports.submit_bug') }}"><i class="bi bi-plus-lg me-1"></i>New Analysis</a>
+  </div>
+
+  <form method="get" action="{{ url_for('history.history_list') }}" class="filter-bar" id="historyFilters">
+    <div class="filter-field filter-grow">
+      <label class="form-label" for="hq">Search</label>
+      <input class="form-control form-control-sm" id="hq" type="search" name="q" value="{{ filters.q }}" placeholder="Analysis ID or file name">
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="hfrom">From date</label>
+      <input class="form-control form-control-sm" id="hfrom" type="date" name="date_from" value="{{ filters.date_from }}">
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="hto">To date</label>
+      <input class="form-control form-control-sm" id="hto" type="date" name="date_to" value="{{ filters.date_to }}">
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="hsev">Contains severity</label>
+      <select class="form-select form-select-sm" id="hsev" name="severity">
+        <option value="">Any</option>
+        {% for sv in ['Critical','Major','Minor'] %}<option value="{{ sv }}" {% if filters.severity == sv %}selected{% endif %}>{{ sv }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="hmethod">Method</label>
+      <select class="form-select form-select-sm" id="hmethod" name="method">
+        <option value="">All</option>
+        <option value="Manual" {% if filters.method == 'Manual' %}selected{% endif %}>Manual</option>
+        <option value="File Upload" {% if filters.method == 'File Upload' %}selected{% endif %}>File Upload</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-primary-grad btn-sm" type="submit"><i class="bi bi-funnel me-1"></i>Apply</button>
+      {% if active_filters %}<a class="btn btn-outline-soft btn-sm" href="{{ url_for('history.history_list') }}">Clear</a>{% endif %}
+    </div>
+  </form>
+  <div class="filter-summary">
+    {% if active_filters %}Showing <strong>{{ sessions|length }}</strong> of {{ all_total }} sessions (dates are in UTC).{% else %}{{ all_total }} session{{ '' if all_total == 1 else 's' }} in total (dates are in UTC).{% endif %}
+  </div>
+
+  {% if sessions %}
+  <div class="table-responsive">
+    <table class="table table-modern align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Analysis ID</th>
+          <th>Date &amp; Time</th>
+          <th>Method</th>
+          <th class="text-center">Total</th>
+          <th class="text-center">Critical</th>
+          <th class="text-center">Major</th>
+          <th class="text-center">Minor</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td class="fw-semibold">
+            <a href="{{ url_for('history.history_detail', analysis_uid=s.analysis_uid) }}">{{ s.analysis_uid }}</a>
+            {% if s.analysis_uid == latest_uid %}
+              <span class="badge-latest ms-1">Latest</span>
+            {% endif %}
+          </td>
+          <td class="text-muted text-nowrap">{{ s.created_at }} UTC</td>
+          <td>
+            <span class="badge-method">{{ s.submission_method }}</span>
+            {% if s.source_filename %}
+              <div class="small text-muted text-truncate" style="max-width:160px">{{ s.source_filename }}</div>
+            {% endif %}
+          </td>
+          <td class="text-center fw-semibold">{{ s.total_reports }}</td>
+          <td class="text-center"><span class="sev sev-critical">{{ s.critical_count }}</span></td>
+          <td class="text-center"><span class="sev sev-major">{{ s.major_count }}</span></td>
+          <td class="text-center"><span class="sev sev-minor">{{ s.minor_count }}</span></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-soft btn-sm me-1" href="{{ url_for('history.history_detail', analysis_uid=s.analysis_uid) }}"><i class="bi bi-eye me-1"></i>View</a>
+            <div class="btn-group">
+              <button type="button" class="btn btn-outline-soft btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-download"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li><a class="dropdown-item" href="{{ url_for('history.export_history_session', analysis_uid=s.analysis_uid, fmt='pdf') }}"><i class="bi bi-file-earmark-pdf text-danger me-2"></i>PDF (.pdf)</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('history.export_history_session', analysis_uid=s.analysis_uid, fmt='docx') }}"><i class="bi bi-file-earmark-word text-primary me-2"></i>Word (.docx)</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('history.export_history_session', analysis_uid=s.analysis_uid, fmt='xlsx') }}"><i class="bi bi-file-earmark-excel text-success me-2"></i>Excel (.xlsx)</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('history.export_history_session', analysis_uid=s.analysis_uid, fmt='csv') }}"><i class="bi bi-filetype-csv text-secondary me-2"></i>CSV (.csv)</a></li>
+              </ul>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif active_filters %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-funnel"></i></div>
+    <h3>No sessions match these filters</h3>
+    <p class="text-muted">Try a wider date range or remove a filter.</p>
+    <a class="btn btn-outline-soft" href="{{ url_for('history.history_list') }}">Clear filters</a>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-clock-history"></i></div>
+    <h3>No analysis history yet</h3>
+    <p class="text-muted">Once you submit and analyse bug reports, each session will be preserved here.</p>
+    <a class="btn btn-primary-grad" href="{{ url_for('bug_reports.submit_bug') }}">Start your first analysis</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

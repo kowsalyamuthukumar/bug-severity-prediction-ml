@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Fix Queue{% endblock %}
+{% block page_title %}Fix Queue{% endblock %}
+{% block content %}
+{% set by = counts.active_by_severity %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><div class="stat-card stat-compact"><div class="stat-icon bg-red"><i class="bi bi-exclamation-octagon"></i></div><div><div class="stat-label">Critical to fix</div><div class="stat-value">{{ by.Critical }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card stat-compact"><div class="stat-icon bg-amber"><i class="bi bi-exclamation-triangle"></i></div><div><div class="stat-label">Major to fix</div><div class="stat-value">{{ by.Major }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card stat-compact"><div class="stat-icon bg-blue"><i class="bi bi-wrench-adjustable"></i></div><div><div class="stat-label">In progress</div><div class="stat-value">{{ counts['In Progress'] }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card stat-compact"><div class="stat-icon bg-green"><i class="bi bi-check2-circle"></i></div><div><div class="stat-label">Resolved</div><div class="stat-value">{{ counts['Resolved'] }}</div></div></div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Bugs waiting to be fixed</h2>
+      <p class="text-muted small mb-0 mt-1">Open and in-progress bugs, most severe first. Within a severity the bug that has waited longest comes first.</p>
+    </div>
+    <div class="sev-tabs">
+      <a class="sev-tab {% if not severity %}active{% endif %}" href="{{ url_for('reports.fix_queue') }}"><span>All</span><span class="tab-count">{{ counts.active }}</span></a>
+      {% for sv in ['Critical','Major','Minor'] %}
+      <a class="sev-tab sev-tab-{{ sv|lower }} {% if severity == sv %}active{% endif %}" href="{{ url_for('reports.fix_queue', severity=sv) }}"><span>{{ sv }}</span><span class="tab-count">{{ by[sv] }}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if items %}
+  <div class="bug-list">
+    {% for r in items %}
+    <article class="bug-card {% if loop.first and page == 1 %}next-up{% endif %}">
+      <div class="bug-card-top">
+        <div class="min-w-0">
+          <div class="bug-card-id">
+            {% if loop.first and page == 1 %}<span class="next-badge"><i class="bi bi-lightning-charge-fill"></i> Fix this first</span>{% endif %}
+            Priority {{ offset + loop.index }} · Bug #{{ r.id }}
+          </div>
+          <h3 class="bug-card-title"><a href="{{ url_for('reports.report_detail', report_id=r.id) }}">{{ r.title }}</a></h3>
+        </div>
+        <div class="d-flex gap-2 align-items-start">
+          <span class="sev sev-{{ (r.predicted_severity or 'none')|lower }}">{{ r.predicted_severity or 'Not predicted' }}</span>
+          <span class="st {{ 'st-progress' if r.status == 'In Progress' else 'st-open' }}">{{ r.status }}</span>
+        </div>
+      </div>
+      <p class="bug-preview">{{ r.description }}</p>
+      <div class="bug-card-foot">
+        <span class="text-muted small"><i class="bi bi-calendar3 me-1"></i>Waiting since {{ r.created_at[:10] }} · {{ r.platform }}</span>
+        <div class="d-flex gap-2 flex-wrap">
+          <a class="btn btn-outline-soft btn-sm" href="{{ url_for('reports.report_detail', report_id=r.id) }}"><i class="bi bi-diagram-3 me-1"></i>Details &amp; similar bugs</a>
+          {% if r.status == 'Open' %}
+          <form method="post" action="{{ url_for('reports.change_status', report_id=r.id) }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="In Progress">
+            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+            <button class="btn btn-outline-soft btn-sm" type="submit"><i class="bi bi-play-circle me-1"></i>Start fixing</button>
+          </form>
+          {% endif %}
+          <button type="button" class="btn btn-primary-grad btn-sm" data-resolve-url="{{ url_for('reports.change_status', report_id=r.id) }}" data-resolve-title="#{{ r.id }} · {{ r.title }}"><i class="bi bi-check2-circle me-1"></i>Mark resolved</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% if pages > 1 %}
+  <nav class="report-pager" aria-label="Fix queue pages">
+    <a class="btn btn-outline-soft btn-sm {% if page <= 1 %}disabled{% endif %}" {% if page > 1 %}href="{{ url_for('reports.fix_queue', page=page-1, severity=severity or None) }}"{% endif %}>Previous</a>
+    <span class="small text-muted">Page {{ page }} of {{ pages }}</span>
+    <a class="btn btn-outline-soft btn-sm {% if page >= pages %}disabled{% endif %}" {% if page < pages %}href="{{ url_for('reports.fix_queue', page=page+1, severity=severity or None) }}"{% endif %}>Next</a>
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-emoji-smile"></i></div>
+    {% if counts.active == 0 and counts['Resolved'] > 0 %}
+      <h3>Everything is resolved</h3><p class="text-muted">There are no open bugs. Nice work.</p>
+    {% elif severity and counts.active > 0 %}
+      <h3>No {{ severity|lower }} bugs waiting</h3><p class="text-muted">Other severities still have open bugs.</p>
+      <a class="btn btn-outline-soft" href="{{ url_for('reports.fix_queue') }}">Show all</a>
+    {% else %}
+      <h3>Nothing to fix yet</h3><p class="text-muted">Analyse some bug reports and they will be queued here by priority.</p>
+      <a class="btn btn-primary-grad" href="{{ url_for('bug_reports.submit_bug') }}">Submit bug reports</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% include "_resolve_modal.html" %}
+{% endblock %}

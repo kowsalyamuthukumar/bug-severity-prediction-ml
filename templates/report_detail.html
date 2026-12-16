@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Bug #{{ report.id }}{% endblock %}
+{% block page_title %}Bug Report #{{ report.id }}{% endblock %}
+{% block content %}
+{% set sev = report.predicted_severity %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a class="btn btn-outline-soft btn-sm" href="{{ url_for('reports.reports_list') }}"><i class="bi bi-arrow-left me-1"></i>Back to all reports</a>
+  <div class="d-flex gap-2">
+    <a class="btn btn-primary-grad btn-sm" href="{{ url_for('reports.edit_report', report_id=report.id) }}"><i class="bi bi-pencil-square me-1"></i>Edit</a>
+    <button type="button" class="btn btn-outline-soft btn-sm text-danger" data-delete-url="{{ url_for('reports.delete_report', report_id=report.id) }}" data-delete-title="#{{ report.id }} · {{ report.title }}"><i class="bi bi-trash3 me-1"></i>Delete</button>
+  </div>
+</div>
+
+<div class="panel mb-3">
+  <div class="panel-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+      <div class="min-w-0">
+        <div class="text-muted small fw-semibold">Bug #{{ report.id }}</div>
+        <h1 class="h4 fw-bold mb-0 text-break">{{ report.title }}</h1>
+      </div>
+      {% if sev %}<span class="sev sev-{{ sev|lower }} fs-6">{{ sev }}</span>{% else %}<span class="sev sev-none">Not predicted</span>{% endif %}
+    </div>
+    <div class="session-facts mt-3">
+      <div class="fact"><span class="fact-label">Platform</span><strong>{{ report.platform }}</strong></div>
+      <div class="fact"><span class="fact-label">Submitted</span><strong>{{ report.created_at }} UTC</strong></div>
+      {% if report.updated_at %}<div class="fact"><span class="fact-label">Last edited</span><strong>{{ report.updated_at }} UTC</strong></div>{% endif %}
+      <div class="fact"><span class="fact-label">Analysis session</span>
+        <strong>{% if report.analysis_uid %}<a href="{{ url_for('history.history_detail', analysis_uid=report.analysis_uid) }}">{{ report.analysis_uid }}</a>{% else %}None{% endif %}</strong></div>
+      {% if report.source_filename %}<div class="fact"><span class="fact-label">Source file</span><strong>{{ report.source_filename }}</strong></div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="panel mb-3" id="statusPanel">
+  <div class="panel-head">
+    <h2>Fix status</h2>
+    <span class="st st-{{ {'Open':'open','In Progress':'progress','Resolved':'resolved'}[report.status] }}">{{ report.status }}</span>
+  </div>
+  <div class="panel-body">
+    {% if report.status == 'Resolved' and report.resolved_at %}<div class="text-muted small mb-2">Resolved on {{ report.resolved_at }} UTC</div>{% endif %}
+    {% if report.resolution_notes %}<div class="resolution-box mb-3"><div class="bug-full-label">How it was resolved</div><div class="report-text">{{ report.resolution_notes }}</div></div>{% endif %}
+    <form method="post" action="{{ url_for('reports.change_status', report_id=report.id) }}" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-3">
+        <label class="form-label" for="st_select">Change status</label>
+        <select class="form-select" id="st_select" name="status">{% for st in statuses %}<option value="{{ st }}" {% if st == report.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="st_notes">Resolution notes <span class="text-muted fw-normal">(how it was fixed)</span></label>
+        <input class="form-control" id="st_notes" name="resolution_notes" maxlength="2000" placeholder="e.g. Added a null check and a regression test">
+      </div>
+      <div class="col-md-2 d-grid"><button class="btn btn-primary-grad" type="submit">Update</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="panel mb-3" id="similarPanel">
+  <div class="panel-head">
+    <h2>Similar bugs</h2>
+    <span class="text-muted small">TF-IDF text similarity across your reports</span>
+  </div>
+  {% if similar %}
+  <div class="panel-body d-grid gap-2">
+    {% for m in similar %}
+    <div class="similar-row">
+      <div class="similar-score {% if m.possible_duplicate %}dup{% endif %}">{{ m.percent }}%</div>
+      <div class="min-w-0 flex-grow-1">
+        <a class="fw-semibold" href="{{ url_for('reports.report_detail', report_id=m.id) }}">#{{ m.id }} · {{ m.title }}</a>
+        {% if m.possible_duplicate %}<span class="badge-dup ms-1">Possible duplicate</span>{% endif %}
+        <div class="small text-muted">{{ m.severity or 'Not predicted' }} · {{ m.status }}</div>
+        {% if m.status == 'Resolved' and m.resolution_notes %}<div class="small mt-1"><span class="fw-semibold text-success">Fixed by:</span> {{ m.resolution_notes }}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel-body text-muted small">No similar reports found. This bug looks unique among your reports.</div>
+  {% endif %}
+</div>
+
+<div class="panel mb-3">
+  <div class="panel-head"><h2>Description</h2></div>
+  <div class="panel-body report-text">{{ report.description }}</div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Steps to reproduce</h2></div><div class="panel-body report-text">{{ report.steps_to_reproduce }}</div></div></div>
+  <div class="col-lg-3"><div class="panel h-100"><div class="panel-head"><h2>Expected result</h2></div><div class="panel-body report-text">{{ report.expected_result }}</div></div></div>
+  <div class="col-lg-3"><div class="panel h-100"><div class="panel-head"><h2>Actual result</h2></div><div class="panel-body report-text">{{ report.actual_result }}</div></div></div>
+  {% if report.additional_info %}
+  <div class="col-12"><div class="panel"><div class="panel-head"><h2>Additional information</h2></div><div class="panel-body report-text">{{ report.additional_info }}</div></div></div>
+  {% endif %}
+</div>
+{% include "_delete_modal.html" %}
+{% endblock %}

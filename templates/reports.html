@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Bug Reports{% endblock %}
+{% block page_title %}Bug Reports{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>All bug reports</h2>
+      <p class="text-muted small mb-0 mt-1">Every report you have analysed, across all sessions. Search, filter, edit or delete.</p>
+    </div>
+    <a class="btn btn-primary-grad btn-sm" href="{{ url_for('bug_reports.submit_bug') }}"><i class="bi bi-plus-lg me-1"></i>New Analysis</a>
+  </div>
+
+  <form method="get" action="{{ url_for('reports.reports_list') }}" class="filter-bar" id="reportFilters">
+    <div class="filter-field filter-grow">
+      <label class="form-label" for="rq">Search</label>
+      <input class="form-control form-control-sm" id="rq" type="search" name="q" value="{{ filters.q }}" placeholder="Bug ID, title or description">
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="rsev">Severity</label>
+      <select class="form-select form-select-sm" id="rsev" name="severity">
+        <option value="">All</option>
+        {% for sv in ['Critical','Major','Minor'] %}<option value="{{ sv }}" {% if filters.severity == sv %}selected{% endif %}>{{ sv }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="rstatus">Status</label>
+      <select class="form-select form-select-sm" id="rstatus" name="status">
+        <option value="">All</option>
+        <option value="active" {% if filters.status == 'active' %}selected{% endif %}>To fix (open + in progress)</option>
+        {% for st in statuses %}<option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="rsession">Analysis session</label>
+      <select class="form-select form-select-sm" id="rsession" name="session">
+        <option value="">All sessions</option>
+        {% for s in sessions %}<option value="{{ s.analysis_uid }}" {% if filters.session == s.analysis_uid %}selected{% endif %}>{{ s.analysis_uid }}{% if s.source_filename %} · {{ s.source_filename[:24] }}{% endif %}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="rplat">Platform</label>
+      <select class="form-select form-select-sm" id="rplat" name="platform">
+        <option value="">All</option>
+        {% for p in platforms %}<option value="{{ p }}" {% if filters.platform == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="rfrom">From date</label>
+      <input class="form-control form-control-sm" id="rfrom" type="date" name="date_from" value="{{ filters.date_from }}">
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="rto">To date</label>
+      <input class="form-control form-control-sm" id="rto" type="date" name="date_to" value="{{ filters.date_to }}">
+    </div>
+    <div class="filter-field">
+      <label class="form-label" for="rsort">Sort by</label>
+      <select class="form-select form-select-sm" id="rsort" name="sort">
+        {% for key, label in sort_labels.items() %}<option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-primary-grad btn-sm" type="submit"><i class="bi bi-funnel me-1"></i>Apply</button>
+      {% if active_filters or filters.sort != 'newest' %}<a class="btn btn-outline-soft btn-sm" href="{{ url_for('reports.reports_list') }}">Clear</a>{% endif %}
+    </div>
+  </form>
+  <div class="filter-summary">
+    {% if active_filters %}Found <strong>{{ total }}</strong> of {{ all_total }} reports.{% else %}{{ all_total }} report{{ '' if all_total == 1 else 's' }} in total.{% endif %}
+    {% if total > per_page %} Page {{ page }} of {{ pages }}.{% endif %}
+  </div>
+
+  {% if reports %}
+  <div class="table-responsive">
+    <table class="table table-modern table-compact align-middle mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Title</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Platform</th>
+          <th>Session</th>
+          <th>Submitted</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in reports %}
+        <tr>
+          <td class="fw-semibold text-muted">#{{ r.id }}</td>
+          <td>
+            <a class="fw-medium" href="{{ url_for('reports.report_detail', report_id=r.id) }}">{{ r.title }}</a>
+            <div class="small text-muted text-truncate report-snippet">{{ r.description }}</div>
+          </td>
+          <td>{% if r.predicted_severity %}<span class="sev sev-{{ r.predicted_severity|lower }}">{{ r.predicted_severity }}</span>{% else %}<span class="sev sev-none">Not predicted</span>{% endif %}</td>
+          <td><span class="st st-{{ {'Open':'open','In Progress':'progress','Resolved':'resolved'}[r.status] }}">{{ r.status }}</span></td>
+          <td class="text-muted text-nowrap small">{{ r.platform }}</td>
+          <td class="text-nowrap">{% if r.analysis_uid %}<a class="small" href="{{ url_for('history.history_detail', analysis_uid=r.analysis_uid) }}">{{ r.analysis_uid }}</a>{% else %}<span class="text-muted small">none</span>{% endif %}</td>
+          <td class="text-muted text-nowrap small" title="{{ r.created_at }} UTC">{{ r.created_at[:10] }}{% if r.updated_at %}<div class="text-muted">edited</div>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-soft btn-sm" href="{{ url_for('reports.report_detail', report_id=r.id) }}" title="View"><i class="bi bi-eye"></i><span class="visually-hidden">View</span></a>
+            <a class="btn btn-outline-soft btn-sm" href="{{ url_for('reports.edit_report', report_id=r.id) }}" title="Edit"><i class="bi bi-pencil-square"></i><span class="visually-hidden">Edit</span></a>
+            <button type="button" class="btn btn-outline-soft btn-sm text-danger" title="Delete" data-delete-url="{{ url_for('reports.delete_report', report_id=r.id) }}" data-delete-title="#{{ r.id }} · {{ r.title }}"><i class="bi bi-trash3"></i><span class="visually-hidden">Delete</span></button>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <nav class="report-pager" aria-label="Report pages">
+    <a class="btn btn-outline-soft btn-sm {% if page <= 1 %}disabled{% endif %}" {% if page > 1 %}href="{{ url_for('reports.reports_list', page=page-1, **keep) }}"{% endif %}><i class="bi bi-chevron-left"></i> Previous</a>
+    <span class="small text-muted">Page {{ page }} of {{ pages }}</span>
+    <a class="btn btn-outline-soft btn-sm {% if page >= pages %}disabled{% endif %}" {% if page < pages %}href="{{ url_for('reports.reports_list', page=page+1, **keep) }}"{% endif %}>Next <i class="bi bi-chevron-right"></i></a>
+  </nav>
+  {% endif %}
+
+  {% elif active_filters %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-search"></i></div>
+    <h3>No reports match these filters</h3>
+    <p class="text-muted">Try different search words or remove a filter.</p>
+    <a class="btn btn-outline-soft" href="{{ url_for('reports.reports_list') }}">Clear filters</a>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+    <h3>No bug reports yet</h3>
+    <p class="text-muted">Reports you analyse will be listed here.</p>
+    <a class="btn btn-primary-grad" href="{{ url_for('bug_reports.submit_bug') }}">Submit your first report</a>
+  </div>
+  {% endif %}
+</div>
+{% include "_delete_modal.html" %}
+{% endblock %}

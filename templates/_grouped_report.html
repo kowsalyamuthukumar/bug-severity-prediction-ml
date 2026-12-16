@@ -1,0 +1,138 @@
+{# Shared report view (Severity Prediction page + History detail).
+   Needs: session, grouped {Critical, Major, Minor}, export_urls, show_new_analysis_btn.
+   Every number below is computed from the reports of THIS session only. #}
+{% set n_critical = grouped['Critical']|length %}
+{% set n_major = grouped['Major']|length %}
+{% set n_minor = grouped['Minor']|length %}
+{% set n_total = n_critical + n_major + n_minor %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-compact">
+      <div class="stat-icon bg-red"><i class="bi bi-exclamation-octagon"></i></div>
+      <div><div class="stat-label">Total Critical</div><div class="stat-value" id="countCritical">{{ n_critical }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-compact">
+      <div class="stat-icon bg-amber"><i class="bi bi-exclamation-triangle"></i></div>
+      <div><div class="stat-label">Total Major</div><div class="stat-value" id="countMajor">{{ n_major }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-compact">
+      <div class="stat-icon bg-green"><i class="bi bi-info-circle"></i></div>
+      <div><div class="stat-label">Total Minor</div><div class="stat-value" id="countMinor">{{ n_minor }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-compact">
+      <div class="stat-icon bg-blue"><i class="bi bi-journal-check"></i></div>
+      <div><div class="stat-label">Total Analysed Reports</div><div class="stat-value" id="countTotal">{{ n_total }}</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel session-bar mb-3">
+  <div class="panel-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="session-facts">
+      <div class="fact"><span class="fact-label">Analysis ID</span><strong>{{ session.analysis_uid }}</strong></div>
+      <div class="fact"><span class="fact-label">{{ 'File' if session.source_filename else 'Method' }}</span>
+        <strong class="text-truncate" style="max-width:240px" title="{{ session.source_filename or session.submission_method }}">{{ session.source_filename or session.submission_method }}</strong></div>
+      <div class="fact"><span class="fact-label">Analysed on</span><strong>{{ session.created_at }} UTC</strong></div>
+      <div class="fact"><span class="fact-label">Status</span><strong><span class="badge-done"><i class="bi bi-check-circle-fill me-1"></i>Completed</span></strong></div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="dropdown">
+        <button class="btn btn-primary-grad dropdown-toggle" type="button" id="downloadReportBtn" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-download me-2"></i>Download Report
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="downloadReportBtn">
+          <li><a class="dropdown-item" href="{{ export_urls.pdf }}"><i class="bi bi-file-earmark-pdf text-danger me-2"></i>PDF (.pdf)</a></li>
+          <li><a class="dropdown-item" href="{{ export_urls.docx }}"><i class="bi bi-file-earmark-word text-primary me-2"></i>Word (.docx)</a></li>
+          <li><a class="dropdown-item" href="{{ export_urls.xlsx }}"><i class="bi bi-file-earmark-excel text-success me-2"></i>Excel (.xlsx)</a></li>
+          <li><a class="dropdown-item" href="{{ export_urls.csv }}"><i class="bi bi-filetype-csv text-secondary me-2"></i>CSV (.csv)</a></li>
+        </ul>
+      </div>
+      {% if show_new_analysis_btn %}
+      <a class="btn btn-outline-soft" href="{{ url_for('bug_reports.submit_bug') }}"><i class="bi bi-plus-lg me-1"></i>New Analysis</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% set tabs = [
+  ('Critical', 'Critical Bugs', 'bi-exclamation-octagon-fill', 'sev-critical'),
+  ('Major', 'Major Bugs', 'bi-exclamation-triangle-fill', 'sev-major'),
+  ('Minor', 'Minor Bugs', 'bi-info-circle-fill', 'sev-minor')
+] %}
+
+<div class="panel mb-4" id="reportExplorer" data-page-size="10" data-default-tab="{{ prefs.default_tab }}">
+  <div class="explorer-head">
+    <div class="sev-tabs" role="tablist" aria-label="Bug severity categories">
+      {% for key, label, icon, cls in tabs %}
+      <button type="button" role="tab" class="sev-tab sev-tab-{{ key|lower }}{% if key == prefs.default_tab %} active{% endif %}"
+              id="tab-{{ key|lower }}" data-sev-tab="{{ key }}" aria-selected="{{ 'true' if key == prefs.default_tab else 'false' }}" aria-controls="pane-{{ key|lower }}">
+        <i class="bi {{ icon }}"></i><span>{{ label }}</span><span class="tab-count" data-tab-count="{{ key }}">{{ grouped[key]|length }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="explorer-search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" id="reportSearch" class="form-control" placeholder="Search by Bug ID or title" aria-label="Search by Bug ID or title" autocomplete="off">
+    </div>
+  </div>
+
+  {% for key, label, icon, cls in tabs %}
+  {% set items = grouped[key] %}
+  <div class="explorer-pane" id="pane-{{ key|lower }}" role="tabpanel" aria-labelledby="tab-{{ key|lower }}" data-sev-pane="{{ key }}" {% if key != prefs.default_tab %}hidden{% endif %}>
+    {% if items %}
+      <div class="bug-list">
+        {% for r in items %}
+        <article class="bug-card" data-bug-id="{{ r.id }}" data-bug-title="{{ r.title|lower }}">
+          <div class="bug-card-top">
+            <div class="min-w-0">
+              <div class="bug-card-id">Bug #{{ r.id }}</div>
+              <h3 class="bug-card-title">{{ r.title }}</h3>
+            </div>
+            <span class="sev {{ cls }}">{{ r.predicted_severity }}</span>
+          </div>
+          <p class="bug-preview">{{ r.description }}</p>
+          <div class="bug-full" hidden>
+            <div class="bug-full-label">Full description</div>
+            <div class="bug-full-text">{{ r.description }}</div>
+            <div class="bug-meta">
+              <span><i class="bi bi-pc-display me-1"></i>{{ r.platform }}</span>
+              <a class="ms-3" href="{{ url_for('reports.report_detail', report_id=r.id) }}"><i class="bi bi-box-arrow-up-right me-1"></i>Open full report</a>
+              <a class="ms-3" href="{{ url_for('reports.edit_report', report_id=r.id) }}"><i class="bi bi-pencil-square me-1"></i>Edit</a>
+            </div>
+          </div>
+          <div class="bug-card-foot">
+            <span class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ r.created_at[:16] }} UTC</span>
+            <button type="button" class="btn btn-outline-soft btn-sm bug-toggle" aria-expanded="false">
+              <span class="toggle-label">View details</span> <i class="bi bi-chevron-down"></i>
+            </button>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <div class="explorer-empty" data-no-match hidden>
+        <div class="empty-icon"><i class="bi bi-search"></i></div>
+        <h3>No matching reports</h3>
+        <p class="text-muted mb-3">No {{ key|lower }} bug matches your search.</p>
+        <button type="button" class="btn btn-outline-soft btn-sm" data-clear-search>Clear search</button>
+      </div>
+      <div class="explorer-foot">
+        <span class="small text-muted" data-showing></span>
+        <button type="button" class="btn btn-outline-soft btn-sm" data-show-more hidden>Show more</button>
+      </div>
+    {% else %}
+      <div class="explorer-empty">
+        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+        <h3>No {{ key|lower }} bugs</h3>
+        <p class="text-muted mb-0">None of the reports in this analysis were classified as {{ key }}.</p>
+      </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>

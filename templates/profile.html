@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Settings{% endblock %}
+{% block page_title %}Profile &amp; Settings{% endblock %}
+{% block content %}
+<div class="panel profile-panel mb-3">
+  <div class="profile-banner">
+    <div class="profile-avatar">{{ user.name[:1]|upper }}</div>
+    <div class="min-w-0">
+      <h1 class="profile-name text-truncate mb-1">{{ user.name }}</h1>
+      <div class="profile-email text-truncate">{{ user.email }}</div>
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="session-facts">
+      <div class="fact"><span class="fact-label">Member since</span><strong>{{ user.created_at[:10] }}</strong></div>
+      <div class="fact"><span class="fact-label">Bug reports</span><strong>{{ report_total }}</strong></div>
+      <div class="fact"><span class="fact-label">Analysis sessions</span><strong>{{ session_total }}</strong></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="panel mb-3" id="profileCard">
+      <div class="panel-head"><h2>Edit profile</h2></div>
+      <form method="post" action="{{ url_for('auth.update_profile') }}" class="panel-body needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label" for="pf_name">Full name</label>
+          <input class="form-control" id="pf_name" name="name" value="{{ profile_form.name }}" required minlength="2" maxlength="80" autocomplete="name">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="pf_email">Email address</label>
+          <input class="form-control" id="pf_email" type="email" name="email" value="{{ profile_form.email }}" required autocomplete="email">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="pf_current">Current password <span class="text-muted fw-normal">(only needed to change your email)</span></label>
+          <div class="input-icon"><i class="bi bi-lock"></i>
+            <input class="form-control" id="pf_current" type="password" name="current_password" autocomplete="current-password">
+            <button type="button" class="pw-toggle" data-toggle-password="pf_current" aria-label="Show password"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <button class="btn btn-primary-grad" type="submit" data-loading-text="Saving…"><i class="bi bi-check2-circle me-2"></i>Save profile</button>
+      </form>
+    </div>
+
+    <div class="panel" id="preferencesCard">
+      <div class="panel-head"><h2>Preferences</h2></div>
+      <form method="post" action="{{ url_for('auth.update_preferences') }}" class="panel-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="pref_platform">Default platform for new reports</label>
+            <select class="form-select" id="pref_platform" name="default_platform">
+              {% for p in platforms %}<option value="{{ p }}" {% if prefs.default_platform == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+            </select>
+            <div class="form-text">Pre-selected on the Submit Bug Report page.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="pref_tab">Default severity tab</label>
+            <select class="form-select" id="pref_tab" name="default_tab">
+              {% for sv in severities %}<option value="{{ sv }}" {% if prefs.default_tab == sv %}selected{% endif %}>{{ sv }} Bugs</option>{% endfor %}
+            </select>
+            <div class="form-text">The tab opened first on result pages.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="pref_page">Reports per page</label>
+            <select class="form-select" id="pref_page" name="page_size">
+              {% for n in page_size_choices %}<option value="{{ n }}" {% if prefs.page_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+            </select>
+            <div class="form-text">Used on the Bug Reports page.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="pref_recent">Recent sessions on dashboard</label>
+            <select class="form-select" id="pref_recent" name="recent_sessions">
+              {% for n in recent_session_choices %}<option value="{{ n }}" {% if prefs.recent_sessions == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+            </select>
+            <div class="form-text">How many analysis sessions the dashboard lists.</div>
+          </div>
+        </div>
+        <button class="btn btn-primary-grad mt-3" type="submit"><i class="bi bi-sliders me-2"></i>Save preferences</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel" id="passwordCard">
+      <div class="panel-head"><h2>Change password</h2></div>
+      <form method="post" action="{{ url_for('auth.change_password') }}" class="panel-body needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label" for="pw_current">Current password</label>
+          <div class="input-icon"><i class="bi bi-lock"></i>
+            <input class="form-control" id="pw_current" type="password" name="current_password" required autocomplete="current-password">
+            <button type="button" class="pw-toggle" data-toggle-password="pw_current" aria-label="Show password"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="password">New password</label>
+          <div class="input-icon"><i class="bi bi-key"></i>
+            <input class="form-control" id="password" type="password" name="new_password" required minlength="8" autocomplete="new-password">
+            <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+          </div>
+          <div class="form-text">At least 8 characters with a letter and a number.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="confirm_password">Confirm new password</label>
+          <div class="input-icon"><i class="bi bi-key-fill"></i>
+            <input class="form-control" id="confirm_password" type="password" name="confirm_password" required autocomplete="new-password">
+          </div>
+        </div>
+        <button class="btn btn-primary-grad" type="submit" data-loading-text="Updating…"><i class="bi bi-shield-lock me-2"></i>Change password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

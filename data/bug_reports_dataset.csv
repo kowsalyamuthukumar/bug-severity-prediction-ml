@@ -1,0 +1,181 @@
+title,description,severity
+"Application crashes on startup after update","The desktop application immediately crashes with an unhandled null pointer exception on launch after installing the latest update, preventing any user from opening the software.",Critical
+"Database corruption during concurrent save","Saving a record while another user edits the same project corrupts the SQLite database file and causes permanent data loss across all tables.",Critical
+"Authentication bypass on admin endpoint","Sending a crafted request without a session cookie allows unauthenticated users to access the admin dashboard and modify user permissions.",Critical
+"SQL injection in login email field","Entering SQL syntax in the login email input executes raw queries against the database and exposes all user password hashes.",Critical
+"User files permanently deleted on cancel","Clicking cancel during the file export wizard deletes the user's original source directory without confirmation or backup.",Critical
+"Memory leak causes server crash within an hour","Background worker allocates memory on every API call without releasing it, triggering an out-of-memory kernel kill and taking down production.",Critical
+"Payment charged twice on checkout retry","When the payment gateway returns a slow response, clicking retry charges the customer credit card multiple times for a single order.",Critical
+"Plaintext passwords logged to server console","User registration and login requests print raw plaintext passwords into application log files readable by any operator.",Critical
+"Production server returns 500 error on all login attempts","After deploying the session middleware change, every login request throws a 500 Internal Server Error and locks out all users.",Critical
+"Remote code execution via crafted file upload","Uploading a specially crafted archive file allows arbitrary shell commands to execute on the host server with application privileges.",Critical
+"Stored XSS in bug report title field","JavaScript entered in the bug title executes in the browser of any team member viewing the dashboard, allowing session cookie theft.",Critical
+"Data loss when auto-save runs offline","Editing a document while temporarily offline overwrites the entire saved cloud file with an empty payload upon reconnection.",Critical
+"Segmentation fault when opening large CSV","Importing a 50MB CSV file causes a native segmentation fault and terminates the entire application process immediately.",Critical
+"Users can view other accounts private reports","Changing the numeric report ID in the URL exposes private bug reports belonging to completely different organizations.",Critical
+"SSL certificate validation disabled in API client","The backend HTTP client ignores invalid TLS certificates, leaving all sensitive customer traffic vulnerable to man-in-the-middle attacks.",Critical
+"Infinite recursion crashes browser tab on dashboard","Opening the analytics dashboard with zero records triggers an infinite state update loop that freezes and crashes the browser.",Critical
+"Backup restore wipes active production tables","Running the restore utility drops all active production tables before validating the backup archive, leaving the database empty if restore fails.",Critical
+"Deadlock freezes entire order processing queue","Two concurrent checkout transactions acquire database locks in opposite order, permanently deadlocking all order processing workers.",Critical
+"Hardcoded JWT signing secret exposed in repository","The authentication token signing key is hardcoded in source control, allowing anyone to forge valid admin session tokens.",Critical
+"Application crashes when saving empty configuration","Clearing the proxy field and clicking save raises an unhandled ValueError that crashes the backend service.",Critical
+"Privilege escalation via profile update request","Including role=admin in the profile update POST payload elevates a standard user account to full system administrator.",Critical
+"Data corruption in financial ledger export","Decimal rounding bug during currency conversion corrupts invoice totals in the database and produces mismatched accounting balances.",Critical
+"CSRF protection missing on password change endpoint","A malicious third-party website can silently change a signed-in user's password via a hidden form submission.",Critical
+"Kernel panic triggered by USB device disconnect","Unplugging the external scanner while a transfer is in progress causes a driver crash and blue screen of death on Windows.",Critical
+"Session token not invalidated after logout","Logging out does not revoke the server session or JWT, allowing attackers with an old token to retain full account access.",Critical
+"Disk space exhausted by runaway error loop","A failing background job logs stack traces thousands of times per second until the root disk hits 100 percent and crashes the database.",Critical
+"Account takeover via password reset token reuse","Password reset tokens never expire and can be reused indefinitely even after the password has already been changed.",Critical
+"Crash when uploading image with EXIF metadata","Uploading a JPEG photo from an iPhone causes the image parser to crash the worker thread with a buffer overflow.",Critical
+"API keys leaked in public error stack trace","When debug mode triggers an unhandled exception, environment variables including Stripe and AWS secret keys appear in the HTTP response.",Critical
+"Checkout submits order with zero total after tampering","Modifying the hidden price parameter in the browser request allows completing purchases for zero dollars.",Critical
+"Unhandled exception wipes local user preferences","Reading a slightly malformed settings JSON overwrites the entire file with defaults and destroys all saved user workspaces.",Critical
+"Blue screen crash when waking laptop from sleep","Resuming Windows from sleep while the app is open causes a fatal graphics driver crash requiring a hard reboot.",Critical
+"Directory traversal allows reading arbitrary system files","Requesting file download with dot-dot-slash path segments exposes /etc/passwd and application configuration secrets.",Critical
+"Email verification bypassed by changing response status","Client-side verification check allows attackers to bypass account activation and access restricted billing features.",Critical
+"Database migration deletes existing user records","Running the latest schema migration drops the legacy users column before copying data, permanently erasing customer emails.",Critical
+"App freezes completely when pasting large text","Pasting 20,000 characters into the editor locks the UI thread indefinitely and forces users to kill the process.",Critical
+"Sensitive PII cached in public CDN response","Authenticated account pages return public cache headers, causing one user's personal profile to be served to other visitors.",Critical
+"Crash on PDF generation with Unicode characters","Exporting an invoice containing accented or non-ASCII characters crashes the PDF engine with a fatal encoding error.",Critical
+"Two-factor authentication code never verified on backend","Submitting any random six-digit number on the 2FA screen grants access because the server skips token verification.",Critical
+"File overwrite without warning destroys project data","Saving a new project with an existing name silently overwrites the previous project directory and deletes all assets.",Critical
+"Fatal crash when clicking delete on last item","Deleting the final remaining record in a list triggers an out-of-bounds index crash and terminates the application.",Critical
+"Race condition credits wallet balance twice","Sending two parallel redemption requests for the same gift code doubles the account balance before the code is marked used.",Critical
+"Broken encryption uses static initialization vector","All encrypted customer records use a hardcoded zero IV, allowing attackers to decrypt stored secrets.",Critical
+"Server crashes when receiving malformed JSON payload","Sending an array instead of a JSON object to the webhook endpoint raises an uncaught TypeError and crashes the listener.",Critical
+"Automatic logout deletes unsaved form work","Session timeout redirects immediately without warning and permanently discards 30 minutes of entered report data.",Critical
+"Mobile app crashes immediately on iOS 18 launch","Opening the mobile app on iOS 18 terminates during splash screen initialization with dyld symbol not found.",Critical
+"Unauthorized deletion of shared workspace projects","Any viewer with read-only permissions can send a DELETE request to permanently destroy shared team projects.",Critical
+"Infinite redirect loop makes entire site unreachable","Visiting the root URL while logged in bounces endlessly between /login and /dashboard until the browser aborts.",Critical
+"Corrupted ZIP download breaks backup recovery","Downloading full account backups produces truncated unreadable ZIP archives while reporting success.",Critical
+"Password hash comparison vulnerable to timing attack","Custom string comparison returns early on mismatch, leaking password hash bytes through response timing.",Critical
+"Crash when microphone permission is denied","Declining microphone access during call setup throws an uncaught fatal exception and closes the application.",Critical
+"Out-of-memory crash when rendering 1000 table rows","Loading the audit log with 1000 rows consumes over 4GB RAM and crashes the browser tab.",Critical
+"Silent failure drops incoming webhook events","Webhook receiver returns HTTP 200 OK even when database insertion fails, permanently losing customer payment events.",Critical
+"Broken access control exposes internal audit logs","Standard users can query the internal audit API endpoint and view IP addresses and actions of all users.",Critical
+"App hangs indefinitely during database reconnect","When SQLite or Postgres temporarily locks, the connection pool blocks forever and freezes every active web request.",Critical
+"Buffer overflow in audio codec parser","Playing a malformed WAV attachment triggers a heap buffer overflow in the media decoder.",Critical
+"Critical security flaw allows passwordless login","Leaving the password field blank with a trailing space in email matches the first database user and logs in.",Critical
+"Data loss on browser refresh during multi-step wizard","Refreshing step 3 of the onboarding flow clears all previously saved database entries for the account.",Critical
+"System crash when exporting report over 10MB","Generating a large diagnostic bundle crashes the backend worker and leaves orphaned temporary lock files.",Critical
+"Denial of service via regex catastrophic backtracking","Submitting a long repeated string in the search bar pegs CPU usage at 100 percent and freezes the server for all users.",Critical
+"Search results ignore selected date filter","Applying a start and end date filter on the reports page still returns all historical records instead of the filtered range.",Major
+"CSV export fails with HTTP 400 for special characters","Exporting bug reports whose titles contain commas or quotes produces a broken CSV layout and fails validation.",Major
+"Email notification not sent after password reset","Requesting a password reset shows a success banner, but no reset email arrives; users must contact support to regain access.",Major
+"Pagination resets active category filter","Clicking page 2 on the issues table clears the selected severity filter and displays unfiltered items.",Major
+"File upload rejects valid PDF documents","Uploading standard PDF attachments under 2MB displays an unsupported file format error despite PDF being listed as allowed.",Major
+"Dashboard chart fails to render on Firefox","The severity distribution chart area remains blank in Firefox due to an unsupported CSS canvas resize call.",Major
+"Form validation rejects valid plus-addressed emails","Users with email addresses containing a plus sign such as name+work@example.com cannot register because validation rejects them.",Major
+"Sorting table by created date orders alphabetically","Clicking the Submitted column header sorts timestamps as strings instead of chronological dates.",Major
+"Slow query causes 8-second delay loading dashboard","Opening the dashboard takes over 8 seconds when a user has more than 200 submitted reports due to an unindexed query.",Major
+"Dark mode toggle does not persist across page reloads","Enabling dark theme in settings reverts back to light mode as soon as the user navigates to another page.",Major
+"Error message not shown when duplicate username entered","Submitting a duplicate account name reloads the form silently without telling the user why registration failed.",Major
+"Print layout cuts off right side of report table","Printing a bug report from Chrome clips the status column and action buttons off the right page margin.",Major
+"API returns 500 instead of 404 for unknown report ID","Requesting a nonexistent report ID triggers an unhandled KeyError instead of a clean 404 Not Found page.",Major
+"Drag and drop attachment fails on Safari","Dragging files into the upload dropzone does nothing on macOS Safari, though clicking Browse works as a workaround.",Major
+"Timezone offset displayed incorrectly on activity timestamps","Report timestamps display UTC time labeled as local time, confusing users in other timezones.",Major
+"Bulk select checkbox only selects first page items","Checking Select All checks only visible rows and fails to apply batch actions when switching pages.",Major
+"Rich text editor strips line breaks when saving","Multi-paragraph bug descriptions collapse into a single unreadable line after saving the report.",Major
+"Keyboard navigation cannot reach modal close button","Pressing Tab inside the confirmation dialog skips the close button, making it inaccessible without a mouse.",Major
+"Back button resubmits form and creates duplicate report","Pressing the browser Back button after submitting a bug report triggers a duplicate POST submission.",Major
+"Filter dropdown overlaps navigation bar on tablets","At 768px viewport width, the platform filter menu renders behind the sticky top header.",Major
+"Session expires prematurely after 5 minutes of inactivity","Users writing detailed bug reports are logged out after only 5 minutes and lose form state unless copied first.",Major
+"Search bar fails to match partial words","Typing crash in search does not match reports titled Application crashes because only exact whole-word matches work.",Major
+"Profile avatar upload fails for PNG files with transparency","Uploading a transparent PNG profile photo produces a solid black square instead of preserving transparency.",Major
+"Notification badge count stays non-zero after reading","Opening and reading all unread alerts leaves the header badge showing 1 unread notification until page refresh.",Major
+"Exported PDF report omits Steps to Reproduce section","Downloading a report as PDF includes title and description but completely leaves out the steps to reproduce field.",Major
+"Autocomplete dropdown covers submit button","Browser autofill suggestions remain stuck open over the Save Changes button on smaller laptop screens.",Major
+"Edit form clears optional additional info field","Opening a saved bug report to edit the title accidentally wipes out existing text in the additional information field.",Major
+"Webhook retry fires immediately without backoff","Failed webhook deliveries retry 5 times within one second instead of waiting with exponential backoff.",Major
+"Language selector does not update validation error messages","Switching UI language to Spanish translates labels, but form error messages remain in English.",Major
+"Mobile sidebar stays open after clicking navigation link","Tapping a link in the responsive drawer navigates correctly but leaves the dark backdrop covering the page.",Major
+"Duplicate click on Submit creates two identical reports","Rapidly double-clicking the Submit report button sends two requests before the button disables.",Major
+"Graph legend overlaps axis labels on small screens","On mobile viewports, the pie chart legend sits directly on top of the X-axis percentages.",Major
+"Copy to clipboard button fails silently on HTTP","Clicking Copy API URL shows Copied tooltip even though clipboard write failed in non-HTTPS context.",Major
+"User role change requires full logout to take effect","Updating a team member's permissions does not update their sidebar menu until they manually sign out and back in.",Major
+"Import wizard skips rows with empty optional columns","CSV import drops valid records whenever the optional additional notes column is left blank.",Major
+"Browser tab freezes briefly when filtering 500 items","Typing quickly in the live filter box triggers expensive DOM re-renders on every keystroke.",Major
+"Audio alert plays even when notifications are muted","Muting desktop alerts in preferences stops visual popups but still plays the chime sound.",Major
+"Custom date range picker allows end date before start date","Users can select an end date earlier than the start date, resulting in an empty report list without warning.",Major
+"Forgot password link returns 404 from registration page","Clicking Forgot Password on the register form points to /reset instead of /forgot-password.",Major
+"Table horizontal scroll bar missing on narrow screens","Wide report titles push the Status column off-screen on 375px mobile viewports without horizontal scrolling.",Major
+"Remember me checkbox has no effect across browser restart","Checking Remember Me during login still clears the authentication cookie when the browser closes.",Major
+"Markdown code blocks render without horizontal scroll","Long stack traces pasted in bug descriptions overflow the card border and break page layout.",Major
+"Attachment preview modal fails to load large images","Clicking preview on a 4MB screenshot spins indefinitely, though downloading the file still works.",Major
+"Validation allows whitespace-only bug titles","Entering five space characters satisfies the minimum length check and saves a blank-looking report title.",Major
+"Email change confirmation sent to old address only","Updating account email does not verify the new email address before switching login credentials.",Major
+"Cancel button on edit page redirects to wrong tab","Clicking Cancel after editing a report returns to the home overview instead of the bug list.",Major
+"Rate limiter blocks legitimate rapid pagination","Clicking Next Page several times quickly triggers HTTP 429 Too Many Requests.",Major
+"Tooltip text on disabled button never appears","Hovering over the disabled Predict button gives no explanation of why the action is unavailable.",Major
+"Calendar widget starts week on Monday regardless of locale","US users see Monday as the first column in date pickers instead of Sunday.",Major
+"JSON API response returns string instead of integer for count","The /api/stats endpoint serializes total_reports as a quoted string instead of a numeric integer.",Major
+"Password strength meter stays red for strong passphrases","A 20-character passphrase without symbols is labeled Weak even though it meets policy requirements.",Major
+"Linked issue status does not update automatically","Closing a bug report keeps its linked task badge showing Open until manually edited.",Major
+"Download button triggers preview in new tab instead of saving","Clicking Download Attachment opens the text log in a browser tab instead of prompting file download.",Major
+"Batch delete confirmation mentions wrong item count","Selecting 3 reports and clicking delete shows Are you sure you want to delete 1 item in the modal.",Major
+"Filter chips cannot be removed individually","Clicking the X icon on an active filter chip does nothing; user must click Clear All.",Major
+"SSO login redirects to dashboard instead of original URL","Signing in from a deep link ignores the next query parameter and always lands on the dashboard.",Major
+"Character counter lags behind paste events","Pasting text into the description box updates the character count only after typing another key.",Major
+"Chart tooltip displays raw float with 12 decimal places","Hovering over severity percentage shows 66.666666666667% instead of rounding to one decimal.",Major
+"Account deletion warning lacks clear consequence text","Confirmation dialog simply asks Continue? without stating that all reports will be removed.",Major
+"High CPU usage while idle on analytics tab","Leaving the dashboard open in a background tab polls animations at 60fps unnecessarily.",Major
+"Typo in Submit button label on bug form","The submit button reads Subimt report instead of Submit report on the new bug page.",Minor
+"Sidebar icon slightly misaligned vertically","The CPU icon next to Severity prediction sits 2 pixels higher than the label text.",Minor
+"Extra bottom padding below dashboard welcome banner","There is slightly too much whitespace between the welcome card and the stat cards on desktop.",Minor
+"Footer copyright year still displays 2024","The page footer shows Copyright 2024 instead of the current year.",Minor
+"Placeholder text missing period in email input","The email placeholder shows you@examplecom instead of you@example.com.",Minor
+"Favicon uses default browser icon on error pages","The custom purple B favicon does not appear on the 404 error page.",Minor
+"Hover transition flickers slightly on stat cards","Moving the mouse near the bottom border of a stat card causes a tiny 1px jitter.",Minor
+"Inconsistent font weight on account panel labels","The Member since label uses font-weight 400 while Name and Email use 500.",Minor
+"Tooltip text truncated slightly on narrow sidebar","Hovering over truncated email addresses cuts off the last two characters of the tooltip.",Minor
+"Minor capitalization inconsistency in page title","The browser tab reads Severity Prediction while the top header reads Severity prediction.",Minor
+"Table row hover highlight too faint on low-contrast monitors","The light blue hover tint #f8faff is barely visible on standard office TN panels.",Minor
+"Double space in flash message after logout","The sign-out alert reads You have been  signed out with two spaces between been and signed.",Minor
+"Badge border radius slightly sharper than button radius","Severity pills use 999px while adjacent filter tags use 6px, looking slightly inconsistent.",Minor
+"Eye icon inside password input slightly too light","The show-password toggle icon uses #94a3b8 which looks slightly faint against white.",Minor
+"Loading spinner not centered vertically inside button","During form submission, the Bootstrap spinner sits 1px lower than the button text.",Minor
+"Optional label color slightly darker than helper text","The (optional) hint next to Additional information uses a slightly different gray shade.",Minor
+"Welcome banner bug watermark clips slightly at bottom","The decorative background bug icon in the welcome card touches the lower card padding edge.",Minor
+"Missing space before UTC suffix in timestamp","The Submitted column renders 2026-01-15 10:20:00UTC without a space before UTC.",Minor
+"Alert close button lacks subtle hover background","Hovering over the X button in flash alerts changes opacity but shows no subtle hover state.",Minor
+"Scrollbar appears briefly during sidebar slide animation","On tablet widths, opening the mobile drawer causes a momentary horizontal scrollbar flash.",Minor
+"Breadcrumb separator uses slash instead of chevron","The secondary page uses / while other headers use a middle dot separator.",Minor
+"Checkbox outline slightly clipped inside tight card","Focus ring on the remember checkbox touches the card padding on narrow viewports.",Minor
+"Empty state icon background shade slightly warmer than card","The indigo tint behind the inbox icon looks slightly different from the info notice background.",Minor
+"Success alert icon uses outline style instead of filled","One notification uses bi-check-circle instead of bi-check-circle-fill used elsewhere.",Minor
+"Card shadow slightly heavier on login card than dashboard","The auth card drop shadow is more pronounced than the dashboard panels.",Minor
+"Long email addresses wrap awkwardly before at-sign","Very long email strings break mid-word in the account summary card.",Minor
+"Select dropdown arrow icon looks tiny on HiDPI displays","The native Bootstrap select caret appears slightly smaller than adjacent input icons.",Minor
+"Character counter text shifts slightly as digit count grows","Changing from 9 to 10 characters nudges the / 5000 label slightly right without tabular-nums.",Minor
+"Subtle color mismatch between gradient start and link color","Primary links use #4f46e5 while the gradient starts at #2563eb.",Minor
+"Grammar error in empty state subtitle","The empty state text says Reports you submit will shows up here instead of show up.",Minor
+"Focus outline color slightly overlaps rounded button edge","Keyboard focus ring on pill buttons leaves a 1px gap at the corners.",Minor
+"Table header text casing inconsistent across columns","One column uses lowercase while Title and Platform use sentence case.",Minor
+"Placeholder example in steps textarea uses ellipsis dots","Three separate dots appear instead of a single ellipsis character in placeholder text.",Minor
+"Muted helper text slightly smaller on mobile screens","Helper text scales down to 11px on small phones, making it slightly harder to read.",Minor
+"Button icon spacing 4px tighter on secondary action","The Cancel button icon uses me-1 whereas Submit uses me-2.",Minor
+"Border color between sidebar and user footer slightly dim","The hairline divider above the user avatar is barely noticeable on bright displays.",Minor
+"Page fade-in animation absent on error template","Navigating to 404 page snaps abruptly without the subtle card appearance.",Minor
+"Missing aria-label on decorative welcome icon","Screen reader inspector flags decorative icon without aria-hidden=true.",Minor
+"Input placeholder color too similar to entered text","In Firefox, placeholder text appears slightly darker than expected.",Minor
+"Extra trailing newline in exported plain text summary","Copying the summary adds one unnecessary blank line at the bottom.",Minor
+"Minor alignment offset in severity legend rows","The description text in Severity categories wraps 2px closer to the badge on medium screens.",Minor
+"Cursor remains default arrow on clickable table label","Hovering over the label next to a toggle switch shows text cursor instead of pointer.",Minor
+"Toast alert stays visible slightly too long","Informational banner stays until manually dismissed rather than fading subtly.",Minor
+"Card header padding 2px taller than panel body padding","Top panel header has 16px vertical padding while body has 20px.",Minor
+"Redundant tooltip on brand logo link","Hovering over BugSeverity AI logo displays an unnecessary native title tooltip.",Minor
+"Slight flicker when toggling password visibility","Switching input type from password to text briefly shifts text baseline by 1px.",Minor
+"Empty table footer leaves extra 4px border line","When only one row exists, the bottom table border sits slightly above the card radius.",Minor
+"Small typo in README documentation link","Documentation mentions severity_model.joblb instead of severity_model.joblib.",Minor
+"Legend dot color slightly lighter than badge text","The status pill dot uses #16a34a while the label uses #166534.",Minor
+"Avatar initials font size looks slightly small","The single-letter user avatar in the sidebar could be 1px larger for visual balance.",Minor
+"Help text mentions 5000 chars without comma formatting","Character limit reads 5000 instead of 5,000 in the helper label.",Minor
+"Tab order visits header button before skip link","Minor accessibility polish: topbar action receives focus slightly earlier than expected.",Minor
+"Button shadow clips inside overflow-hidden wrapper","Inside a tight flex container, the subtle drop shadow on the primary button clips by 2px.",Minor
+"Subtitle line-height slightly tight on two-line wrap","On narrow screens, the auth hero subtitle lines sit slightly close together.",Minor
+"Dashed border in account rows has uneven dash spacing","Firefox renders the 1px dashed separator with slightly wider gaps than Chrome.",Minor
+"Minor spelling mistake in sample placeholder","Placeholder says software verison instead of software version.",Minor
+"Input border radius 1px larger than alert radius","Form inputs use 10px while soft-alert uses 12px.",Minor
+"Icon inside notice banner sits 2px higher than bold text","Info icon alignment in the notice banner is slightly offset from the first line cap-height.",Minor
+"Sidebar active pill shadow slightly visible against dark navy","Box shadow under active navigation link blends softly into the dark background.",Minor
+"Muted date text lacks tabular numerals","Timestamps with varying digits like 1 vs 8 shift alignment slightly between rows.",Minor

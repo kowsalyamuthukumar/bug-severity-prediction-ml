@@ -1,0 +1,19 @@
+{
+  "algorithm": "TF-IDF (1-2 n-grams) + Logistic Regression",
+  "dataset_samples": 180,
+  "train_samples": 144,
+  "test_samples": 36,
+  "test_accuracy": 0.8889,
+  "cv_accuracy_mean": 0.8111,
+  "cv_accuracy_std": 0.0408,
+  "class_distribution": {
+    "Critical": 60,
+    "Major": 60,
+    "Minor": 60
+  },
+  "per_class_f1": {
+    "Critical": 0.8333,
+    "Major": 0.8333,
+    "Minor": 1.0
+  }
+}

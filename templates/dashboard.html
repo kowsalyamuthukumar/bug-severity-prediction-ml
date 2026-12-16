@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<section class="welcome-card">
+  <div>
+    <h1>Welcome, {{ current_user.name.split()[0] }}</h1>
+    <p>{% if total == 0 %}You have not submitted any bug reports yet. Start with your first one.{% else %}You have submitted {{ total }} bug report{{ '' if total == 1 else 's' }} so far.{% endif %}</p>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <a class="btn btn-light btn-lg-soft" href="{{ url_for('bug_reports.submit_bug') }}"><i class="bi bi-journal-plus me-2"></i>Submit a bug report</a>
+      <a class="btn btn-ghost-light" href="{{ url_for('predictions.predict_severity') }}"><i class="bi bi-cpu me-2"></i>Predict severity</a>
+    </div>
+  </div>
+  <i class="bi bi-bug welcome-art" aria-hidden="true"></i>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon bg-blue"><i class="bi bi-journal-text"></i></div>
+      <div class="stat-label">Total bug reports</div>
+      <div class="stat-value">{{ total }}</div>
+    </div>
+  </div>
+  {% for label, icon, cls in [('Critical','bi-exclamation-octagon','bg-red'),('Major','bi-exclamation-triangle','bg-amber'),('Minor','bi-info-circle','bg-green')] %}
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon {{ cls }}"><i class="bi {{ icon }}"></i></div>
+      <div class="stat-label">{{ label }} severity</div>
+      {% if predicted_total > 0 %}
+        <div class="stat-value">{{ counts[label] }}</div>
+      {% else %}
+        <div class="stat-value stat-na">—</div>
+        <div class="stat-note">No predictions yet</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if not model.available %}
+<div class="notice-card mb-4">
+  <i class="bi bi-info-circle-fill"></i>
+  <div><strong>Severity prediction is not active yet.</strong> {{ model.message }} Severity counts stay empty until a model is connected.</div>
+</div>
+{% endif %}
+
+<div class="panel mb-3">
+  <div class="panel-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="min-w-0">
+      <div class="fw-semibold"><i class="bi bi-wrench-adjustable me-1 text-primary"></i>Fix queue</div>
+      {% if queue.active > 0 and next_bug %}
+        <div class="small text-muted"><strong>{{ queue.active }}</strong> bug{{ '' if queue.active == 1 else 's' }} to fix ({{ queue.active_by_severity.Critical }} critical, {{ queue.active_by_severity.Major }} major, {{ queue.active_by_severity.Minor }} minor) · {{ queue['In Progress'] }} in progress · {{ queue['Resolved'] }} resolved</div>
+        <div class="small mt-1">Fix first: <a class="fw-semibold" href="{{ url_for('reports.report_detail', report_id=next_bug.id) }}">#{{ next_bug.id }} {{ next_bug.title }}</a> <span class="sev sev-{{ (next_bug.predicted_severity or 'none')|lower }} ms-1">{{ next_bug.predicted_severity or 'Not predicted' }}</span></div>
+      {% elif queue['Resolved'] > 0 %}
+        <div class="small text-muted">All bugs are resolved ({{ queue['Resolved'] }}). Nothing waiting.</div>
+      {% else %}
+        <div class="small text-muted">Analysed bugs are queued here by priority so you know what to fix first.</div>
+      {% endif %}
+    </div>
+    <a class="btn btn-primary-grad btn-sm" href="{{ url_for('reports.fix_queue') }}">Open fix queue</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Recent analysis sessions</h2>
+          <p class="text-muted small mb-0 mt-1">One row per completed analysis, newest first.</p>
+        </div>
+        {% if session_total > sessions|length %}
+          <a class="btn btn-outline-soft btn-sm" href="{{ url_for('history.history_list') }}">View all ({{ session_total }})</a>
+        {% endif %}
+      </div>
+      {% if sessions %}
+      <div class="table-responsive">
+        <table class="table table-modern align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Analysis ID</th>
+              <th>Date &amp; time</th>
+              <th class="text-center">Total bugs</th>
+              <th class="text-center">Critical</th>
+              <th class="text-center">Major</th>
+              <th class="text-center">Minor</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for s in sessions %}
+            <tr>
+              <td>
+                <a class="fw-semibold text-nowrap" href="{{ url_for('history.history_detail', analysis_uid=s.analysis_uid) }}">{{ s.analysis_uid }}</a>
+                <div class="small text-muted text-truncate" style="max-width:190px">{{ s.source_filename or s.submission_method }}</div>
+              </td>
+              <td class="text-muted text-nowrap">{{ s.created_at[:16] }} UTC</td>
+              <td class="text-center fw-semibold">{{ s.total_reports }}</td>
+              <td class="text-center"><span class="sev sev-critical">{{ s.critical_count }}</span></td>
+              <td class="text-center"><span class="sev sev-major">{{ s.major_count }}</span></td>
+              <td class="text-center"><span class="sev sev-minor">{{ s.minor_count }}</span></td>
+              <td class="text-end">
+                <a class="btn btn-outline-soft btn-sm" href="{{ url_for('history.history_detail', analysis_uid=s.analysis_uid) }}"><i class="bi bi-eye me-1"></i>View</a>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+        <h3>No analysis sessions yet</h3>
+        <p class="text-muted">Each batch you analyse will appear here as a single row.</p>
+        <a class="btn btn-primary-grad" href="{{ url_for('bug_reports.submit_bug') }}">Start your first analysis</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="panel">
+      <div class="panel-head"><h2>Quick actions</h2></div>
+      <div class="panel-body d-flex flex-wrap gap-2">
+        <a class="btn btn-primary-grad" href="{{ url_for('bug_reports.submit_bug') }}"><i class="bi bi-journal-plus me-2"></i>Submit bug report</a>
+        <a class="btn btn-outline-soft" href="{{ url_for('predictions.predict_severity') }}"><i class="bi bi-cpu me-2"></i>Severity prediction</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
